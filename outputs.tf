@@ -3,6 +3,18 @@ output "resource_group_name" {
   value       = module.resource_group.name
 }
 
+output "generated_names" {
+  description = "Centralized generated names for the selected environment."
+  value = {
+    resource_group        = module.naming.names["resource_group"]
+    data_factory          = module.naming.names["data_factory"]
+    data_factory_identity = module.naming.names["data_factory_identity"]
+    key_vault             = module.naming.names["key_vault"]
+    key_vault_02          = module.naming.names["key_vault_example_02"]
+    key_vault_03          = module.naming.names["key_vault_example_03"]
+  }
+}
+
 output "frontend_url" {
   description = "Frontend App Service URL. Inbound access may require private network connectivity."
   value       = module.app_services.frontend_url
@@ -46,6 +58,11 @@ output "backend_managed_identity_principal_id" {
 output "data_factory_managed_identity_principal_id" {
   description = "Principal ID of the Data Factory system-assigned identity for SQL database provisioning."
   value       = module.data_factory.principal_id
+}
+
+output "data_factory_user_assigned_identity_principal_id" {
+  description = "Principal ID of the standardized Data Factory user-assigned managed identity."
+  value       = module.data_factory_identity.principal_id
 }
 
 output "function_managed_identity_principal_id" {

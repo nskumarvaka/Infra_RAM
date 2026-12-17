@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet("dev", "test", "prod")]
+    [ValidateSet("dev", "qa", "uat", "prod")]
     [string]$Environment,
 
     [switch]$Apply

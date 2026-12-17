@@ -25,8 +25,75 @@ variable "environment" {
   type        = string
 
   validation {
-    condition     = contains(["dev", "test", "prod"], var.environment)
-    error_message = "environment must be dev, test, or prod."
+    condition     = contains(["dev", "qa", "uat", "prod"], var.environment)
+    error_message = "environment must be dev, qa, uat, or prod."
+  }
+}
+
+variable "organization" {
+  description = "Organization code used in Azure resource group names."
+  type        = string
+  default     = "zp1"
+}
+
+variable "business_unit" {
+  description = "Business unit code used in Azure resource group names."
+  type        = string
+  default     = "cal"
+}
+
+variable "platform" {
+  description = "Platform code used in Azure resource group names."
+  type        = string
+  default     = "dce"
+}
+
+variable "subscription_code" {
+  description = "Human-readable subscription code; all environments use the subscription selected by the provider."
+  type        = string
+  default     = "npd01"
+}
+
+variable "workload" {
+  description = "Workload code used in resource names."
+  type        = string
+  default     = "oncram"
+}
+
+variable "resource_sequences" {
+  description = "Independent instance sequence numbers for each resource type in this environment."
+  type = object({
+    data_factory               = optional(number, 1)
+    key_vault                  = optional(number, 1)
+    managed_identity           = optional(number, 1)
+    storage_account            = optional(number, 1)
+    virtual_network            = optional(number, 1)
+    network_security_group     = optional(number, 1)
+    subnet                     = optional(number, 1)
+    dns_link                   = optional(number, 1)
+    log_analytics              = optional(number, 1)
+    application_insights       = optional(number, 1)
+    web_test                   = optional(number, 1)
+    workbook                   = optional(number, 1)
+    sql_server                 = optional(number, 1)
+    sql_database               = optional(number, 1)
+    app_service_plan           = optional(number, 1)
+    app_service                = optional(number, 1)
+    function_app               = optional(number, 1)
+    action_group               = optional(number, 1)
+    alert                      = optional(number, 1)
+    private_endpoint           = optional(number, 1)
+    private_service_connection = optional(number, 1)
+    diagnostic_setting         = optional(number, 1)
+  })
+  default = {}
+
+  validation {
+    condition = alltrue([
+      for sequence in values(var.resource_sequences) :
+      sequence >= 1 && sequence <= 99 && sequence == floor(sequence)
+    ])
+    error_message = "Each resource sequence must be an integer from 1 to 99."
   }
 }
 

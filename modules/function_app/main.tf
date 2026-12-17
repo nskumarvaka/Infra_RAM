@@ -10,6 +10,14 @@ variable "resource_group_name" {
   type = string
 }
 
+variable "plan_name" {
+  type = string
+}
+
+variable "diagnostic_setting_name" {
+  type = string
+}
+
 variable "plan_sku" {
   type = string
 }
@@ -73,7 +81,7 @@ locals {
 }
 
 resource "azurerm_service_plan" "this" {
-  name                = "plan-${var.name}"
+  name                = var.plan_name
   location            = var.location
   resource_group_name = var.resource_group_name
   os_type             = "Linux"
@@ -135,7 +143,7 @@ resource "azurerm_linux_function_app" "this" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "this" {
-  name                       = "${var.name}-diagnostics"
+  name                       = var.diagnostic_setting_name
   target_resource_id         = azurerm_linux_function_app.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
 

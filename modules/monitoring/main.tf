@@ -1,5 +1,5 @@
-variable "name_prefix" {
-  type = string
+variable "names" {
+  type = map(string)
 }
 
 variable "location" {
@@ -25,7 +25,7 @@ variable "tags" {
 }
 
 resource "azurerm_log_analytics_workspace" "this" {
-  name                = "log-${var.name_prefix}"
+  name                = var.names["log_analytics"]
   location            = var.location
   resource_group_name = var.resource_group_name
   sku                 = "PerGB2018"
@@ -34,7 +34,7 @@ resource "azurerm_log_analytics_workspace" "this" {
 }
 
 resource "azurerm_application_insights" "this" {
-  name                = "appi-${var.name_prefix}"
+  name                = var.names["application_insights"]
   location            = var.location
   resource_group_name = var.resource_group_name
   workspace_id        = azurerm_log_analytics_workspace.this.id
@@ -45,7 +45,7 @@ resource "azurerm_application_insights" "this" {
 
 resource "azurerm_application_insights_standard_web_test" "frontend" {
   count                   = var.availability_test_url == "" ? 0 : 1
-  name                    = "webtest-${var.name_prefix}-frontend"
+  name                    = var.names["web_test"]
   resource_group_name     = var.resource_group_name
   location                = var.location
   application_insights_id = azurerm_application_insights.this.id
@@ -69,7 +69,7 @@ resource "azurerm_application_insights_standard_web_test" "frontend" {
 }
 
 resource "azurerm_application_insights_workbook" "this" {
-  name                = "workbook-${var.name_prefix}"
+  name                = var.names["workbook"]
   resource_group_name = var.resource_group_name
   location            = var.location
   display_name        = "RAM-Collins application health"

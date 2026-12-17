@@ -1,5 +1,5 @@
-variable "name" {
-  type = string
+variable "names" {
+  type = map(string)
 }
 
 variable "location" {
@@ -41,7 +41,7 @@ locals {
 }
 
 resource "azurerm_virtual_network" "this" {
-  name                = var.name
+  name                = var.names["virtual_network"]
   location            = var.location
   resource_group_name = var.resource_group_name
   address_space       = var.address_space
@@ -49,7 +49,7 @@ resource "azurerm_virtual_network" "this" {
 }
 
 resource "azurerm_subnet" "app" {
-  name                 = "snet-app-integration"
+  name                 = var.names["subnet_app"]
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = var.app_subnet_prefixes
@@ -67,10 +67,34 @@ resource "azurerm_subnet" "app" {
 }
 
 resource "azurerm_subnet" "private_endpoints" {
-  name                 = "snet-private-endpoints"
+  name                 = var.names["subnet_private_endpoints"]
   resource_group_name  = var.resource_group_name
   virtual_network_name = azurerm_virtual_network.this.name
   address_prefixes     = var.private_endpoint_subnet_prefixes
+}
+
+resource "azurerm_network_security_group" "app" {
+  name                = var.names["nsg_app"]
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_network_security_group" "private_endpoints" {
+  name                = var.names["nsg_private_endpoints"]
+  location            = var.location
+  resource_group_name = var.resource_group_name
+  tags                = var.tags
+}
+
+resource "azurerm_subnet_network_security_group_association" "app" {
+  subnet_id                 = azurerm_subnet.app.id
+  network_security_group_id = azurerm_network_security_group.app.id
+}
+
+resource "azurerm_subnet_network_security_group_association" "private_endpoints" {
+  subnet_id                 = azurerm_subnet.private_endpoints.id
+  network_security_group_id = azurerm_network_security_group.private_endpoints.id
 }
 
 resource "azurerm_private_dns_zone" "this" {
@@ -82,7 +106,7 @@ resource "azurerm_private_dns_zone" "this" {
 
 resource "azurerm_private_dns_zone_virtual_network_link" "this" {
   for_each              = azurerm_private_dns_zone.this
-  name                  = "link-${each.key}-${var.name}"
+  name                  = var.names["dns_link_${each.key}"]
   resource_group_name   = var.resource_group_name
   private_dns_zone_name = each.value.name
   virtual_network_id    = azurerm_virtual_network.this.id

@@ -55,4 +55,4 @@ flowchart LR
 
 ## Resource and state boundaries
 
-`environments/dev`, `environments/test`, and `environments/prod` hold independent sizing inputs and backend state keys. The state bootstrap is intentionally separate and should be deployed once per subscription or state-management boundary.
+`environments/dev`, `environments/qa`, `environments/uat`, and `environments/prod` hold independent sizing inputs and backend state keys. The state bootstrap is intentionally separate and should be deployed once per subscription or state-management boundary.

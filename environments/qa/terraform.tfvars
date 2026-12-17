@@ -1,4 +1,4 @@
-environment                   = "test"
+environment                   = "qa"
 location                      = "eastus2"
 sql_database_sku              = "S0"
 sql_short_term_retention_days = 14
@@ -12,3 +12,9 @@ enable_public_adf_access      = false
 enable_public_storage_access  = false
 alert_email_addresses         = []
 
+resource_sequences = {
+  data_factory     = 1
+  key_vault        = 1
+  managed_identity = 1
+  storage_account  = 1
+}
