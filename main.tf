@@ -1,13 +1,24 @@
+module "naming" {
+  source            = "./modules/naming"
+  organization      = var.organization
+  business_unit     = var.business_unit
+  platform          = var.platform
+  subscription_code = var.subscription_code
+  environment       = var.environment
+  workload          = var.workload
+  resources         = local.resource_name_definitions
+}
+
 module "resource_group" {
   source   = "./modules/resource_group"
-  name     = "rg-${local.name_prefix}"
+  name     = module.naming.names["resource_group"]
   location = var.location
   tags     = local.common_tags
 }
 
 module "networking" {
   source                           = "./modules/networking"
-  name                             = "vnet-${local.name_prefix}"
+  names                            = { for key in ["virtual_network", "subnet_app", "subnet_private_endpoints", "nsg_app", "nsg_private_endpoints", "dns_link_web", "dns_link_vault", "dns_link_sql", "dns_link_blob", "dns_link_file", "dns_link_queue", "dns_link_table", "dns_link_adf"] : key => module.naming.names[key] }
   location                         = var.location
   resource_group_name              = module.resource_group.name
   address_space                    = var.vnet_address_space
@@ -17,8 +28,13 @@ module "networking" {
 }
 
 module "monitoring" {
-  source                = "./modules/monitoring"
-  name_prefix           = local.name_prefix
+  source = "./modules/monitoring"
+  names = {
+    log_analytics        = module.naming.names["log_analytics"]
+    application_insights = module.naming.names["application_insights"]
+    web_test             = module.naming.names["web_test"]
+    workbook             = module.naming.names["workbook"]
+  }
   location              = var.location
   resource_group_name   = module.resource_group.name
   log_retention_days    = var.log_retention_days
@@ -28,7 +44,8 @@ module "monitoring" {
 
 module "key_vault" {
   source                     = "./modules/key_vault"
-  name                       = "kv-${replace(local.name_prefix, "-", "")}${local.unique_suffix}"
+  name                       = module.naming.names["key_vault"]
+  diagnostic_setting_name    = module.naming.names["diagnostic_key_vault"]
   location                   = var.location
   resource_group_name        = module.resource_group.name
   tenant_id                  = var.sql_administrator_tenant_id
@@ -38,7 +55,7 @@ module "key_vault" {
 
 module "frontend_identity" {
   source              = "./modules/managed_identity"
-  name                = "id-${local.name_prefix}-frontend"
+  name                = module.naming.names["identity_frontend"]
   location            = var.location
   resource_group_name = module.resource_group.name
   tags                = local.common_tags
@@ -46,7 +63,7 @@ module "frontend_identity" {
 
 module "backend_identity" {
   source              = "./modules/managed_identity"
-  name                = "id-${local.name_prefix}-backend"
+  name                = module.naming.names["identity_backend"]
   location            = var.location
   resource_group_name = module.resource_group.name
   tags                = local.common_tags
@@ -54,7 +71,15 @@ module "backend_identity" {
 
 module "function_identity" {
   source              = "./modules/managed_identity"
-  name                = "id-${local.name_prefix}-function"
+  name                = module.naming.names["identity_function"]
+  location            = var.location
+  resource_group_name = module.resource_group.name
+  tags                = local.common_tags
+}
+
+module "data_factory_identity" {
+  source              = "./modules/managed_identity"
+  name                = module.naming.names["data_factory_identity"]
   location            = var.location
   resource_group_name = module.resource_group.name
   tags                = local.common_tags
@@ -62,7 +87,7 @@ module "function_identity" {
 
 module "storage" {
   source                        = "./modules/storage"
-  name                          = "st${substr(replace(local.name_prefix, "-", ""), 0, 10)}${local.unique_suffix}"
+  name                          = module.naming.names["storage_account"]
   location                      = var.location
   resource_group_name           = module.resource_group.name
   public_network_access_enabled = var.enable_public_storage_access
@@ -72,7 +97,8 @@ module "storage" {
 
 module "sql_server" {
   source                     = "./modules/sql_server"
-  name                       = "sql-${local.unique_name}"
+  name                       = module.naming.names["sql_server"]
+  diagnostic_setting_name    = module.naming.names["diagnostic_sql_server"]
   location                   = var.location
   resource_group_name        = module.resource_group.name
   administrator_name         = var.sql_administrator_name
@@ -111,8 +137,15 @@ module "ram_database" {
 }
 
 module "app_services" {
-  source                         = "./modules/app_service"
-  name_prefix                    = local.unique_name
+  source = "./modules/app_service"
+  names = {
+    plan_frontend        = module.naming.names["app_service_plan_frontend"]
+    plan_backend         = module.naming.names["app_service_plan_backend"]
+    app_frontend         = module.naming.names["app_service_frontend"]
+    app_backend          = module.naming.names["app_service_backend"]
+    diagnostics_frontend = module.naming.names["diagnostic_frontend"]
+    diagnostics_backend  = module.naming.names["diagnostic_backend"]
+  }
   location                       = var.location
   resource_group_name            = module.resource_group.name
   app_service_plan_sku           = var.app_service_plan_sku
@@ -141,7 +174,9 @@ module "app_services" {
 
 module "data_factory" {
   source                        = "./modules/data_factory"
-  name                          = "adf-${local.unique_name}"
+  name                          = module.naming.names["data_factory"]
+  managed_identity_id           = module.data_factory_identity.id
+  diagnostic_setting_name       = module.naming.names["diagnostic_data_factory"]
   location                      = var.location
   resource_group_name           = module.resource_group.name
   public_network_access_enabled = var.enable_public_adf_access
@@ -156,7 +191,9 @@ module "data_factory" {
 
 module "function_app" {
   source                         = "./modules/function_app"
-  name                           = "func-${local.unique_name}"
+  name                           = module.naming.names["function_app"]
+  plan_name                      = module.naming.names["function_app_plan"]
+  diagnostic_setting_name        = module.naming.names["diagnostic_function_app"]
   location                       = var.location
   resource_group_name            = module.resource_group.name
   plan_sku                       = var.function_plan_sku
@@ -175,8 +212,18 @@ module "function_app" {
 }
 
 module "alerts" {
-  source                     = "./modules/alerts"
-  name_prefix                = local.unique_name
+  source = "./modules/alerts"
+  names = {
+    action_group          = module.naming.names["action_group"]
+    api_failures          = module.naming.names["alert_api_failures"]
+    function_failures     = module.naming.names["alert_function_failures"]
+    sql_connectivity      = module.naming.names["alert_sql_connectivity"]
+    adf_pipeline_failures = module.naming.names["alert_adf_pipeline_failures"]
+    application_downtime  = module.naming.names["alert_application_downtime"]
+    frontend_downtime     = module.naming.names["alert_frontend_downtime"]
+    backend_downtime      = module.naming.names["alert_backend_downtime"]
+    function_downtime     = module.naming.names["alert_function_downtime"]
+  }
   location                   = var.location
   resource_group_name        = module.resource_group.name
   log_analytics_workspace_id = module.monitoring.log_analytics_workspace_id
@@ -191,7 +238,11 @@ module "alerts" {
 }
 
 module "private_endpoints" {
-  source              = "./modules/private_endpoint"
+  source = "./modules/private_endpoint"
+  names = {
+    for key in ["key_vault", "sql", "frontend", "backend", "function", "storage_blob", "storage_file", "storage_queue", "storage_table", "data_factory"] :
+    key => module.naming.names["private_endpoint_${key}"]
+  }
   location            = var.location
   resource_group_name = module.resource_group.name
   subnet_id           = module.networking.private_endpoint_subnet_id
@@ -272,6 +323,11 @@ module "role_assignments" {
       scope                = module.key_vault.id
       role_definition_name = "Key Vault Secrets User"
       principal_id         = module.data_factory.principal_id
+    }
+    data_factory_user_assigned_key_vault = {
+      scope                = module.key_vault.id
+      role_definition_name = "Key Vault Secrets User"
+      principal_id         = module.data_factory_identity.principal_id
     }
     function_storage_blob = {
       scope                = module.storage.id

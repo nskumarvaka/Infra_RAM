@@ -1,5 +1,5 @@
-variable "name_prefix" {
-  type = string
+variable "names" {
+  type = map(string)
 }
 
 variable "location" {
@@ -34,7 +34,7 @@ variable "tags" {
 }
 
 resource "azurerm_monitor_action_group" "this" {
-  name                = "ag-${var.name_prefix}-high"
+  name                = var.names["action_group"]
   resource_group_name = var.resource_group_name
   short_name          = "ramhigh"
   tags                = var.tags
@@ -79,7 +79,7 @@ locals {
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "this" {
   for_each = local.alert_definitions
 
-  name                 = "alert-${var.name_prefix}-${each.key}"
+  name                 = lookup(var.names, each.key, "${var.names["api_failures"]}-${each.key}")
   resource_group_name  = var.resource_group_name
   location             = var.location
   scopes               = [var.log_analytics_workspace_id]
@@ -109,7 +109,7 @@ resource "azurerm_monitor_scheduled_query_rules_alert_v2" "this" {
 resource "azurerm_monitor_metric_alert" "web_app_health" {
   for_each = var.site_ids
 
-  name                = "alert-${var.name_prefix}-${each.key}-downtime"
+  name                = var.names["${each.key}_downtime"]
   resource_group_name = var.resource_group_name
   scopes              = [each.value]
   description         = "Application health check reports no healthy instances."

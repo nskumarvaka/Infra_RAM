@@ -2,6 +2,10 @@ variable "name" {
   type = string
 }
 
+variable "diagnostic_setting_name" {
+  type = string
+}
+
 variable "location" {
   type = string
 }
@@ -49,7 +53,7 @@ resource "azurerm_mssql_server" "this" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "this" {
-  name                       = "${var.name}-diagnostics"
+  name                       = var.diagnostic_setting_name
   target_resource_id         = azurerm_mssql_server.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
 

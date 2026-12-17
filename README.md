@@ -1,6 +1,6 @@
 # RAM-Collins Azure Terraform
 
-Terraform infrastructure for the RAM-Collins application. It creates private-by-default Azure networking, frontend/backend App Services, Azure SQL databases, Data Factory, Function App and identity-based storage, Key Vault, monitoring, alerts, and isolated dev/test/prod state configurations.
+Terraform infrastructure for the RAM-Collins application. It creates private-by-default Azure networking, frontend/backend App Services, Azure SQL databases, Data Factory, Function App and identity-based storage, Key Vault, monitoring, alerts, and isolated dev/uat/prod state configurations.
 
 ## Quick start
 
@@ -14,6 +14,16 @@ Terraform infrastructure for the RAM-Collins application. It creates private-by-
 
 See [architecture](docs/architecture.md), [networking](docs/networking.md), [security](docs/security.md), and [monitoring](docs/monitoring.md).
 
+## Standardized Azure naming
+
+The `modules/naming` module centrally resolves the DEV/QA/UAT/PROD application IDs and generates resource names. Resource sequence numbers are independently configurable in `resource_sequences`. The configured enterprise naming forms are:
+
+- Resource group: `<organization>-<business_unit>-<platform>-<subscription_code>-<application_id>-<workload>`
+- Azure resource: `<application_id><workload>-<resource_type><sequence>`
+- Optional suffix: `<application_id><workload>-<resource_type><sequence>-<suffix>`
+
+Examples: `c42d1oncram-adf01`, `c42d1oncram-adf01-umi`, and `c42d1oncram-kv01`.
+
 ## Repository layout
 
 ```text
@@ -21,7 +31,7 @@ See [architecture](docs/architecture.md), [networking](docs/networking.md), [sec
 ├── .github/workflows/       # Validation/security and OIDC deployment pipelines
 ├── bootstrap/               # Remote-state resource group and Storage Account
 ├── docs/                    # Architecture, networking, security, monitoring, deployment
-├── environments/            # Independent dev, test, and prod inputs/state keys
+├── environments/            # Independent dev, uat, and prod inputs/state keys
 ├── modules/                 # Reusable Azure resource modules
 ├── scripts/                 # Validation, deployment, SQL identity bootstrap
 ├── main.tf                  # Environment composition

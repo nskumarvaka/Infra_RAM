@@ -5,7 +5,7 @@
 - Terraform 1.9.8 (the root pins AzureRM 4.0.1).
 - Azure CLI authenticated to the target subscription and permissions to create the listed Azure resources and role assignments.
 - A Microsoft Entra administrator object ID, tenant ID, and display name for Azure SQL.
-- For CI: an Azure app registration/service principal configured for GitHub OIDC, a federated credential restricted to this repository/workflow, and a least-privilege role assignment. Configure the GitHub `dev`, `test`, and `prod` environments; protect `prod` with required reviewers.
+- For CI: an Azure app registration/service principal configured for GitHub OIDC, a federated credential restricted to this repository/workflow, and a least-privilege role assignment. Configure the GitHub `dev`, `qa`, `uat`, and `prod` environments; protect `prod` with required reviewers.
 - A globally unique, lowercase Storage Account name for the state account.
 
 ## 1. Bootstrap remote state

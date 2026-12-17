@@ -10,6 +10,10 @@ variable "subnet_id" {
   type = string
 }
 
+variable "names" {
+  type = map(string)
+}
+
 variable "endpoints" {
   type = map(object({
     resource_id       = string
@@ -25,14 +29,14 @@ variable "tags" {
 
 resource "azurerm_private_endpoint" "this" {
   for_each            = var.endpoints
-  name                = "pe-${each.key}"
+  name                = var.names[each.key]
   location            = var.location
   resource_group_name = var.resource_group_name
   subnet_id           = var.subnet_id
   tags                = var.tags
 
   private_service_connection {
-    name                           = "psc-${each.key}"
+    name                           = "psc-${var.names[each.key]}"
     private_connection_resource_id = each.value.resource_id
     subresource_names              = each.value.subresource_names
     is_manual_connection           = false

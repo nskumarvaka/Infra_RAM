@@ -1,5 +1,5 @@
-variable "name_prefix" {
-  type = string
+variable "names" {
+  type = map(string)
 }
 
 variable "location" {
@@ -86,7 +86,7 @@ locals {
 }
 
 resource "azurerm_service_plan" "frontend" {
-  name                = "plan-${var.name_prefix}-frontend"
+  name                = var.names["plan_frontend"]
   location            = var.location
   resource_group_name = var.resource_group_name
   os_type             = "Linux"
@@ -95,7 +95,7 @@ resource "azurerm_service_plan" "frontend" {
 }
 
 resource "azurerm_service_plan" "backend" {
-  name                = "plan-${var.name_prefix}-backend"
+  name                = var.names["plan_backend"]
   location            = var.location
   resource_group_name = var.resource_group_name
   os_type             = "Linux"
@@ -104,7 +104,7 @@ resource "azurerm_service_plan" "backend" {
 }
 
 resource "azurerm_linux_web_app" "frontend" {
-  name                                           = "app-${var.name_prefix}-frontend"
+  name                                           = var.names["app_frontend"]
   location                                       = var.location
   resource_group_name                            = var.resource_group_name
   service_plan_id                                = azurerm_service_plan.frontend.id
@@ -161,7 +161,7 @@ resource "azurerm_linux_web_app" "frontend" {
 }
 
 resource "azurerm_linux_web_app" "backend" {
-  name                                           = "app-${var.name_prefix}-backend"
+  name                                           = var.names["app_backend"]
   location                                       = var.location
   resource_group_name                            = var.resource_group_name
   service_plan_id                                = azurerm_service_plan.backend.id
@@ -218,7 +218,7 @@ resource "azurerm_linux_web_app" "backend" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "frontend" {
-  name                       = "app-frontend-diagnostics"
+  name                       = var.names["diagnostics_frontend"]
   target_resource_id         = azurerm_linux_web_app.frontend.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
 
@@ -235,7 +235,7 @@ resource "azurerm_monitor_diagnostic_setting" "frontend" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "backend" {
-  name                       = "app-backend-diagnostics"
+  name                       = var.names["diagnostics_backend"]
   target_resource_id         = azurerm_linux_web_app.backend.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
 

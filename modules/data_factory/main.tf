@@ -2,6 +2,14 @@ variable "name" {
   type = string
 }
 
+variable "managed_identity_id" {
+  type = string
+}
+
+variable "diagnostic_setting_name" {
+  type = string
+}
+
 variable "location" {
   type = string
 }
@@ -53,7 +61,8 @@ resource "azurerm_data_factory" "this" {
   tags                            = var.tags
 
   identity {
-    type = "SystemAssigned"
+    type         = "SystemAssigned, UserAssigned"
+    identity_ids = [var.managed_identity_id]
   }
 }
 
@@ -103,7 +112,7 @@ resource "azurerm_data_factory_linked_service_azure_sql_database" "this" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "this" {
-  name                       = "${var.name}-diagnostics"
+  name                       = var.diagnostic_setting_name
   target_resource_id         = azurerm_data_factory.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
 
@@ -129,4 +138,8 @@ output "name" {
 
 output "principal_id" {
   value = azurerm_data_factory.this.identity[0].principal_id
+}
+
+output "user_assigned_identity_id" {
+  value = var.managed_identity_id
 }
